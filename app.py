@@ -1,8 +1,5 @@
-"""Streamlit-приложение: оценка стоимости подержанного автомобиля.
-
-Запуск:  streamlit run app.py
-"""
 import io
+from pathlib import Path
 
 import matplotlib.pyplot as plt
 import numpy as np
@@ -13,15 +10,26 @@ import streamlit as st
 
 from utils import RAW_FEATURES, load_artifact, load_clean_train, predict
 
-st.set_page_config(page_title='Оценка стоимости авто', page_icon='🚗', layout='wide')
+st.set_page_config(page_title='Оценка стоимости авто', layout='wide')
 
-DATA_PATH = 'data/cars_train.csv'
+BASE_DIR = Path(__file__).resolve().parent
+
+
+def find_file(name):
+    """Ищем файл рядом с app.py: в папке data/ или в корне репозитория."""
+    for p in (BASE_DIR / 'data' / name, BASE_DIR / name):
+        if p.exists():
+            return p
+    return None
+
+
+DATA_PATH = find_file('cars_train.csv')
 OWNERS = ['First Owner', 'Second Owner', 'Third Owner', 'Fourth & Above Owner', 'Test Drive Car']
 
 
 @st.cache_resource
 def get_artifact():
-    return load_artifact('model.pickle')
+    return load_artifact(BASE_DIR / 'model.pickle')
 
 
 @st.cache_data
@@ -30,6 +38,9 @@ def get_train():
 
 
 art = get_artifact()
+if DATA_PATH is None:
+    st.error('Не найден файл cars_train.csv: положите его в папку data/ (или в корень репозитория) рядом с app.py.')
+    st.stop()
 train = get_train()
 
 st.title('🚗 Оценка стоимости подержанного автомобиля')
