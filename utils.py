@@ -1,4 +1,3 @@
-"""Вспомогательные функции для Streamlit-приложения: загрузка модели и препроцессинг сырых данных."""
 import pickle
 
 import numpy as np
@@ -15,16 +14,10 @@ def load_artifact(path='model.pickle'):
 
 
 def to_float(s: pd.Series) -> pd.Series:
-    """'23.4 kmpl' / '1248 CC' / '74 bhp' / 18.5 -> float (нечисловое -> NaN)."""
     return pd.to_numeric(s.astype('string').str.extract(r'(\d+\.?\d*)', expand=False), errors='coerce')
 
 
 def prepare_features(df: pd.DataFrame, art: dict) -> pd.DataFrame:
-    """Приводит сырые признаки (как в исходном датасете) к виду, который ждёт пайплайн.
-
-    Те же шаги, что и в ноутбуке: убираем единицы измерения, заполняем пропуски
-    медианами *train* (они сохранены в pickle), приводим engine и seats к int.
-    """
     missing = [c for c in RAW_FEATURES if c not in df.columns]
     if missing:
         raise ValueError('В файле нет обязательных столбцов: ' + ', '.join(missing))
@@ -43,11 +36,14 @@ def prepare_features(df: pd.DataFrame, art: dict) -> pd.DataFrame:
 
 
 def predict(df: pd.DataFrame, art: dict) -> np.ndarray:
-    return art['pipeline'].predict(prepare_features(df, art))
+    X = prepare_features(df, art)
+    num = art['scaler'].transform(X[art['num_cols']])
+    cat = art['ohe'].transform(X[art['cat_cols']])
+    X_full = pd.DataFrame(np.hstack([num, cat]), columns=art['feature_names'], index=X.index)
+    return art['model'].predict(X_full)
 
 
 def load_clean_train(path, art) -> pd.DataFrame:
-    """Train для EDA: удаляем дубли по признакам, парсим единицы, заполняем пропуски (как в ноутбуке)."""
     df = pd.read_csv(path)
     df = df.drop_duplicates(subset=[c for c in df.columns if c != 'selling_price'], keep='first').reset_index(drop=True)
     feats = prepare_features(df, art)
