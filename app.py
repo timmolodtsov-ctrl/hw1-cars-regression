@@ -1,7 +1,3 @@
-"""Streamlit-приложение: оценка стоимости подержанного автомобиля.
-
-Запуск:  streamlit run app.py
-"""
 import io
 from pathlib import Path
 
