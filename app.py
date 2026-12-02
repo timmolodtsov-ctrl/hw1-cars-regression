@@ -1,3 +1,7 @@
+"""Streamlit-приложение: оценка стоимости подержанного автомобиля.
+
+Запуск:  streamlit run app.py
+"""
 import io
 from pathlib import Path
 
@@ -44,7 +48,7 @@ if DATA_PATH is None:
 train = get_train()
 
 st.title('Оценка стоимости подержанного автомобиля')
-st.caption('Модель: Ridge-регрессия на log(цены) с OneHot-кодированием категорий. '
+st.caption('Модель: Ridge-регрессия со стандартизацией числовых признаков и OneHot-кодированием категорий. '
            'Цены — в тех же единицах, что в обучающем датасете (рупии).')
 
 if art.get('sklearn_version') != sklearn.__version__:
@@ -149,17 +153,16 @@ with tab_pred:
 # ---------------------------------------------------------------- Веса
 with tab_w:
     st.subheader('Коэффициенты обученной модели')
-    st.write('Модель обучена на **log(цены)**, поэтому коэффициент β — изменение логарифма цены, а '
-             '`exp(β) − 1` ≈ относительное изменение цены. Числовые признаки стандартизованы '
-             '(эффект — при росте на одно стандартное отклонение), категории — относительно базовой.')
+    st.write('Числовые признаки стандартизованы: коэффициент показывает, на сколько в среднем меняется цена '
+             'при росте признака на одно стандартное отклонение. Для категорий коэффициент - разница цены '
+             'относительно базовой категории (она отброшена при кодировании). Чем больше коэффициент по модулю, тем важнее признак.')
     coefs = pd.DataFrame({'feature': art['feature_names'], 'coef': art['coefficients']})
-    coefs['эффект на цену, %'] = (np.exp(coefs['coef']) - 1) * 100
     top_n = st.slider('Сколько признаков показать', 5, len(coefs), min(15, len(coefs)))
     shown = coefs.reindex(coefs['coef'].abs().sort_values(ascending=False).index).head(top_n)[::-1]
     fig, ax = plt.subplots(figsize=(8, 0.35 * top_n + 1))
     ax.barh(shown['feature'], shown['coef'], color=np.where(shown['coef'] >= 0, 'tab:blue', 'tab:red'))
     ax.axvline(0, color='k', lw=0.8)
-    ax.set_xlabel('коэффициент при log(цены)')
+    ax.set_xlabel('коэффициент (изменение цены)')
     st.pyplot(fig)
     st.dataframe(coefs.sort_values('coef', key=abs, ascending=False).round(4), use_container_width=True)
 
