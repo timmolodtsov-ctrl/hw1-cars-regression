@@ -40,7 +40,7 @@ if art.get('sklearn_version') != sklearn.__version__:
     st.warning(f"Модель сохранена в scikit-learn {art.get('sklearn_version')}, а сейчас установлена "
                f"{sklearn.__version__}. Если прогнозы выглядят странно, пересоберите окружение по requirements.txt.")
 
-tab_eda, tab_pred, tab_w = st.tabs(['📊 EDA', '🔮 Прогноз цены', '⚖️ Веса модели'])
+tab_eda, tab_pred, tab_w = st.tabs(['EDA', 'Прогноз цены', 'Веса модели'])
 
 # ---------------------------------------------------------------- EDA
 with tab_eda:
